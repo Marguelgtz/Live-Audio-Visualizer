@@ -1,32 +1,407 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1, viewport-fit=cover"
-    />
-    <title>Live Audio Visualizer</title>
-    <style>
-      :root {
-        color-scheme: dark;
-      }
-
-      html,
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Live Audio Visualizer</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      color-scheme: dark;
+      --ink: #faf7f1;
+      --muted: #b0aeaf;
+      --accent: #ff8568;
+      --line: #333237;
+    }
+    body {
+      margin: 0;
+      background: #09090c;
+      color: var(--ink);
+      font: 14px system-ui;
+      height: 100svh;
+      min-height: 370px;
+      display: grid;
+      grid-template-columns: 1fr 225px;
+      grid-template-rows: 1fr auto;
+    }
+    #stage {
+      position: relative;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+    #stage canvas {
+      display: block;
+      position: absolute;
+      inset: 0;
+      cursor: grab;
+      touch-action: none;
+    }
+    #stage canvas:active {
+      cursor: grabbing;
+    }
+    header {
+      position: absolute;
+      top: 12px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+    small,
+    output {
+      font:
+        11px ui-monospace,
+        monospace;
+      color: var(--muted);
+    }
+    output {
+      color: var(--ink);
+    }
+    aside {
+      background: #141417;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      justify-content: center;
+      border-left: 1px solid var(--line);
+    }
+    label,
+    .pair {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      margin: 4px 0 0;
+      display: block;
+      cursor: pointer;
+    }
+    select,
+    button {
+      color: inherit;
+      font:
+        500 13px DM,
+        system-ui;
+      background: #222226;
+      border: 1px solid #404046;
+      cursor: pointer;
+      border-radius: 8px;
+    }
+    select {
+      display: block;
+      width: 100%;
+      height: 36px;
+      padding: 0 8px;
+      margin-top: 5px;
+    }
+    button {
+      padding: 0 14px;
+      height: 36px;
+      pointer-events: auto;
+      border-radius: 40px;
+    }
+    button:hover,
+    select:hover {
+      background: #33333a;
+    }
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    header button {
+      height: 30px;
+      font-size: 12px;
+      padding: 0 11px;
+      background: #141417ca;
+    }
+    #bars {
+      max-width: 100%;
+      width: 100%;
+      height: 32px;
+      margin-top: 9px;
+      display: flex;
+      gap: 2px;
+      align-items: flex-end;
+    }
+    #bars i {
+      height: 100%;
+      flex: 1;
+      background: var(--accent);
+      transform-origin: bottom;
+      transform: scaleY(0.07);
+    }
+    main {
+      background: #111114;
+      padding: 12px 16px;
+      grid-column: 1/-1;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      justify-content: space-between;
+      border-top: 1px solid var(--line);
+    }
+    #status {
+      color: var(--muted);
+      font-size: 13px;
+    }
+    nav {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    #play {
+      background: var(--ink);
+      color: #161619;
+      border-color: var(--ink);
+    }
+    #mute {
+      padding: 0;
+      width: 36px;
+    }
+    #mute svg {
+      display: block;
+      margin: auto;
+      width: 18px;
+      height: 18px;
+    }
+    #mute[aria-pressed="false"] .x,
+    #mute[aria-pressed="true"] .wave {
+      display: none;
+    }
+    audio {
+      width: 185px;
+      max-width: 100%;
+      height: 32px;
+      vertical-align: middle;
+    }
+    audio:not([hidden]) + #status {
+      display: none;
+    }
+    @media (max-width: 700px) {
       body {
-        margin: 0;
-        width: 100%;
-        height: 100%;
-        overflow: hidden;
-        background: #050505;
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr auto auto;
+        min-height: 415px;
       }
-
-      canvas {
-        display: block;
+      aside {
+        border: 0;
+        border-top: 1px solid var(--line);
+        padding: 10px 14px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px 18px;
+        font-size: 12px;
       }
-    </style>
-  </head>
-  <body>
-    <script type="module" src="/sketches/noiseColumns.js"></script>
-  </body>
+      select {
+        height: 30px;
+        font-size: 12px;
+        margin-top: 3px;
+      }
+      #bars {
+        display: none;
+      }
+      header {
+        top: 8px;
+        left: 12px;
+        right: 12px;
+      }
+      main {
+        flex-direction: column;
+        gap: 6px;
+        padding: 7px 4px 9px;
+      }
+      #status {
+        font-size: 12px;
+      }
+      button {
+        font-size: 12px;
+        padding: 0 10px;
+        height: 34px;
+      }
+      #mute {
+        width: 34px;
+      }
+      audio {
+        height: 26px;
+        width: 260px;
+      }
+    }
+    @media (max-width: 375px) {
+      button {
+        font-size: 11px;
+        padding: 0 8px;
+      }
+      nav {
+        gap: 4px;
+      }
+      .local button {
+        padding: 0 6px;
+      }
+      .local #mute {
+        width: 30px;
+      }
+    }
+    @media (min-width: 701px) and (max-height: 395px) {
+      aside {
+        gap: 9px;
+        padding: 10px 20px;
+      }
+    }
+    #shuffle {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      padding: 0;
+    }
+    #status {
+      line-height: 1.3;
+    }
+    audio {
+      min-width: 0;
+    }
+    nav {
+      flex-shrink: 0;
+    }
+    #hud {
+      pointer-events: none;
+    }
+    #hud button {
+      pointer-events: auto;
+    }
+    @media (max-width: 700px) {
+      #shuffle {
+        width: 33px;
+      }
+      #status {
+        font-size: 11px;
+      }
+    }
+    @media (max-width: 350px) {
+      button {
+        padding: 0 6px;
+      }
+      #shuffle,
+      #mute {
+        width: 30px;
+      }
+    }
+  </style>
+  <div id="stage"></div>
+  <header id="hud">
+    <small>Drag to orbit</small>
+    <div>
+      <button id="reset">Reset</button> <button id="freeze">Freeze</button>
+    </div>
+  </header>
+  <aside aria-label="Scene settings">
+    <div>
+      <label for="style">Palette</label
+      ><select id="style">
+        <option value="original">Original red</option>
+        <option value="ember">Ember</option>
+        <option value="tide">Glacier</option>
+        <option value="lunar">Moonlight</option>
+      </select>
+    </div>
+    <div>
+      <label for="band">Audio range</label
+      ><select id="band">
+        <option value="all">Full mix</option>
+        <option value="low">Bass · 20–250 Hz</option>
+        <option value="mid">Mids · 250 Hz–4 kHz</option>
+        <option value="high">Highs · 4–16 kHz</option>
+      </select>
+      <div id="bars" aria-hidden="true"></div>
+    </div>
+    <div>
+      <label for="scale">Noise scale <output id="scaleValue">5</output></label
+      ><input type="range" id="scale" min="2" max="14" value="5" step=".5" />
+    </div>
+    <div>
+      <label for="layers">Layers <output id="layerValue">51</output></label
+      ><input type="range" id="layers" min="1" max="51" value="51" />
+    </div>
+  </aside>
+  <main>
+    <audio id="player" controls hidden></audio>
+    <span id="status" aria-live="polite"
+      >Play a random song or use your own audio</span
+    >
+    <nav aria-label="Audio controls">
+      <button id="play">Play song</button
+      ><button
+        id="shuffle"
+        title="Generate another song"
+        aria-label="Generate another song"
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path
+            d="M3 5h2c6 0 7 14 13 14h3m-3-3 3 3-3 3M3 19h2c2 0 3-2 5-5m4-5c2-3 3-4 5-4h2m-3-3 3 3-3 3"
+          />
+        </svg>
+      </button>
+      <button id="mic">Use mic</button>
+      <button id="open">Open file</button>
+      <button
+        id="mute"
+        aria-label="Mute playback"
+        aria-pressed="false"
+        title="Mute playback"
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+          stroke-width="1.8"
+        >
+          <path d="M3 9h4l5-4v14l-5-4H3z" />
+          <path class="wave" d="M16 9q3 3 0 6M19 6q6 6 0 12" />
+          <path class="x" d="M16 10l5 5m0-5l-5 5" />
+        </svg>
+      </button>
+    </nav>
+    <input type="file" accept="audio/*" hidden id="file" />
+  </main>
+  <script>
+    if (location.protocol === "file:" && window !== top) {
+      const micButton = document.querySelector("#mic"),
+        standalone = document.createElement("button");
+      micButton.hidden = true;
+      micButton.parentElement.classList.add("local");
+      standalone.textContent = "Mic ↗";
+      standalone.title = "Open in a new tab for microphone access";
+      standalone.onclick = () =>
+        window.open(location.href, "_blank", "noopener");
+      micButton.after(standalone);
+    }
+  </script>
+  <script src="scene.js"></script>
 </html>
