@@ -2,11 +2,12 @@
   "name": "live-audio-visualizer",
   "version": "2.0.0",
   "private": true,
-  "description": "Live microphone-reactive Three.js visualizer",
+  "description": "Real-time Three.js shader playground for local music, generated songs and microphone input",
   "type": "module",
   "scripts": {
     "start": "python3 -m http.server 4173",
-    "dev": "python3 -m http.server 4173"
+    "dev": "python3 -m http.server 4173",
+    "build": "esbuild noiseColumns.js --loader:.glsl=text --bundle --minify --outfile=scene.js"
   },
   "keywords": [
     "threejs",
@@ -14,5 +15,11 @@
     "visualizer",
     "shader"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
 }
